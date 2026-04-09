@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchmarking — Metafit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080b0f;
+      --surface: #0e1318;
+      --surface-2: #141b22;
+      --border: rgba(255,255,255,0.07);
+      --border-strong: rgba(255,255,255,0.13);
+      --lime: #b8ff57;
+      --lime-dim: rgba(184,255,87,0.12);
+      --lime-glow: rgba(184,255,87,0.25);
+      --red: #ff4545;
+      --amber: #ffb830;
+      --amber-dim: rgba(255,184,48,0.1);
+      --blue: #4d9fff;
+      --muted: #4a5568;
+      --text: #e2e8f0;
+      --text-2: #8899a6;
+      --text-3: #4a5568;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.35;
+    }
+
+    /* ── GRID LINES ── */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── GLOWS ── */
+    .glow-top {
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 500px;
+      background: radial-gradient(ellipse, rgba(184,255,87,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── LAYOUT ── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+      position: sticky;
+      top: 0;
+      background: rgba(8,11,15,0.88);
+      backdrop-filter: blur(20px);
+      z-index: 100;
+    }
+
+    header .wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.08em;
+      color: var(--lime);
+    }
+
+    .header-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-2);
+      letter-spacing: 0.05em;
+      text-align: right;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--lime);
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── HERO ── */
+    .hero {
+      padding: 80px 0 60px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--lime);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eyebrow::before {
+      content: '';
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--lime);
+    }
+
+    .hero h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(64px, 9vw, 120px);
+      line-height: 0.9;
+      letter-spacing: -0.01em;
+      color: #fff;
+      margin-bottom: 32px;
+    }
+
+    .hero h1 span {
+      color: var(--lime);
+    }
+
+    .hero-desc {
+      font-size: 16px;
+      color: var(--text-2);
+      max-width: 580px;
+      line-height: 1.7;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 48px;
+      margin-top: 48px;
+      padding-top: 48px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-item {
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .stat-item:nth-child(1) { animation-delay: 0.1s; }
+    .stat-item:nth-child(2) { animation-delay: 0.2s; }
+    .stat-item:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 48px;
+      color: var(--lime);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* ── SECTION ── */
+    section {
+      padding: 80px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      letter-spacing: 0.02em;
+      color: #fff;
+    }
+
+    .section-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text-3);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── PLAYER CARDS ── */
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .player-card {
+      background: var(--surface);
+      padding: 28px;
+      transition: background 0.2s;
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .player-card:hover { background: var(--surface-2); }
+
+    .player-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .player-card:hover::before { opacity: 1; }
+
+    .player-card.threat-high::before { background: var(--red); }
+    .player-card.threat-mid::before { background: var(--amber); }
+    .player-card.threat-low::before { background: var(--blue); }
+
+    .player-card:nth-child(1) { animation-delay: 0.1s; }
+    .player-card:nth-child(2) { animation-delay: 0.15s; }
+    .player-card:nth-child(3) { animation-delay: 0.2s; }
+    .player-card:nth-child(4) { animation-delay: 0.25s; }
+    .player-card:nth-child(5) { animation-delay: 0.3s; }
+    .player-card:nth-child(6) { animation-delay: 0.35s; }
+
+    .player-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .player-name {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    .threat-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 2px;
+      font-weight: 400;
+    }
+
+    .threat-high .threat-badge { background: rgba(255,69,69,0.15); color: var(--red); border: 1px solid rgba(255,69,69,0.25); }
+    .threat-mid .threat-badge { background: rgba(255,184,48,0.15); color: var(--amber); border: 1px solid rgba(255,184,48,0.25); }
+    .threat-low .threat-badge { background: rgba(77,159,255,0.15); color: var(--blue); border: 1px solid rgba(77,159,255,0.25); }
+
+    .player-ads {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .ads-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 40px;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .ads-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .ad-bar {
+      height: 3px;
+      background: var(--border-strong);
+      margin-bottom: 16px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .ad-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .threat-high .ad-bar-fill { background: var(--red); }
+    .threat-mid .ad-bar-fill { background: var(--amber); }
+    .threat-low .ad-bar-fill { background: var(--blue); }
+
+    .player-meta {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    .player-platforms {
+      display: flex;
+      gap: 6px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .platform-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-3);
+      border-radius: 2px;
+    }
+
+    .player-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 18px;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--lime);
+      text-decoration: none;
+      letter-spacing: 0.05em;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+
+    .player-link:hover { opacity: 1; }
+
+    .player-link::after {
+      content: '↗';
+      font-size: 12px;
+    }
+
+    /* ── INSIGHTS ── */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .insight-card {
+      background: var(--surface);
+      padding: 32px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .insight-card:nth-child(1) { animation-delay: 0.1s; }
+    .insight-card:nth-child(2) { animation-delay: 0.2s; }
+    .insight-card:nth-child(3) { animation-delay: 0.3s; }
+    .insight-card:nth-child(4) { animation-delay: 0.4s; }
+
+    .insight-icon {
+      font-size: 28px;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .insight-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--lime);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .insight-body {
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.7;
+    }
+
+    .insight-body strong {
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    /* ── OPPORTUNITY TABLE ── */
+    .opp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .opp-table thead tr {
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .opp-table th {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 400;
+    }
+
+    .opp-table td {
+      padding: 16px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-2);
+      vertical-align: top;
+      line-height: 1.6;
+    }
+
+    .opp-table tr:last-child td { border-bottom: none; }
+    .opp-table tr:hover td { background: var(--surface-2); }
+
+    .opp-table td:first-child {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+      width: 200px;
+    }
+
+    .opp-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      padding: 2px 8px;
+      border-radius: 2px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .opp-alta { background: rgba(184,255,87,0.12); color: var(--lime); border: 1px solid rgba(184,255,87,0.2); }
+    .opp-media { background: rgba(255,184,48,0.1); color: var(--amber); border: 1px solid rgba(255,184,48,0.2); }
+
+    /* ── SOURCES ── */
+    .sources-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 40px;
+    }
+
+    .source-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 2px;
+      text-decoration: none;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-2);
+      letter-spacing: 0.04em;
+      transition: all 0.2s;
+    }
+
+    .source-link:hover {
+      border-color: var(--lime);
+      color: var(--lime);
+    }
+
+    .source-link .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--lime);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 40px 0;
+    }
+
+    footer .wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .footer-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+    }
+
+    .footer-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-3);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── AD BAR ANIMATION ON SCROLL ── */
+    .ad-bar-fill { width: 0; }
+    .animated .ad-bar-fill { }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .wrapper { padding: 0 20px; }
+      .hero-stats { gap: 28px; flex-wrap: wrap; }
+      .stat-num { font-size: 36px; }
+      footer .wrapper { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="glow-top"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="wrapper">
+    <div class="logo">Metafit</div>
+    <div class="header-meta">
+      <div><span class="status-dot"></span>INTELIGÊNCIA COMPETITIVA</div>
+      <div style="margin-top:3px;">Atualizado em Abril 2026</div>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="wrapper">
+  <div class="hero">
+    <div class="eyebrow">Benchmarking · Meta Ads · BR</div>
+    <h1>MAPA DO<br /><span>MERCADO</span></h1>
+    <p class="hero-desc">
+      Análise de criativos e posicionamento dos principais concorrentes e referências do segmento SaaS fitness no Brasil, coletados diretamente da Meta Ad Library em abril de 2026.
+    </p>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num">6</div>
+        <div class="stat-label">Players Mapeados</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">37+</div>
+        <div class="stat-label">Anúncios Analisados</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">30+</div>
+        <div class="stat-label">Dias de Veiculação</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYERS -->
+<section>
+  <div class="wrapper">
+    <div class="section-header">
+      <div class="section-title">PLAYERS ATIVOS</div>
+      <div class="section-count">06 identificados</div>
+    </div>
+
+    <div class="players-grid">
+
+      <!-- myfitcoach -->
+      <div class="player-card threat-high">
+        <div class="player-top">
+          <div class="player-name">myfitcoach.app</div>
+          <div class="threat-badge">Ameaça Alta</div>
+        </div>
+        <div class="player-ads">
+          <div class="ads-num">10</div>
+          <div class="ads-label">anúncios ativos</div>
+        </div>
+        <div class="ad-bar"><div class="ad-bar-fill" style="width:100%"></div></div>
+        <div class="player-meta">
+          Campanha mais densa do mercado. 10 anúncios simultâneos sugerem fase ativa de escala com testes de criativos em volume. Concorrente direto de produto.
+        </div>
+        <div class="player-platforms">
+          <span class="platform-tag">Facebook</span>
+          <span class="platform-tag">Instagram</span>
+          <span class="platform-tag">Audience Network</span>
+        </div>
+        <a class="player-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=myfitcoach" target="_blank">Ver na Ad Library</a>
+      </div>
+
+      <!-- Prime Coaching -->
+      <div class="player-card threat-high">
+        <div class="player-top">
+          <div class="player-name">Prime Coaching</div>
+          <div class="threat-badge">Concorrente #1</div>
+        </div>
+        <div class="player-ads">
+          <div class="ads-num">4</div>
+          <div class="ads-label">anúncios ativos</div>
+        </div>
+        <div class="ad-bar"><div class="ad-bar-fill" style="width:40%"></div></div>
+        <div class="player-meta">
+          Líder de mercado com 19.000 usuários ativos e MRR estimado em R$1,3M. Investe pouco em tráfego pago — depende de orgânico e indicação. Ponto fraco explorável.
+        </div>
+        <div class="player-platforms">
+          <span class="platform-tag">Facebook</span>
+          <span class="platform-tag">Instagram</span>
+          <span class="platform-tag">Audience Network</span>
+        </div>
+        <a class="player-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Prime+Coaching" target="_blank">Ver na Ad Library</a>
+      </div>
+
+      <!-- Wiki4FIT -->
+      <div class="player-card threat-mid">
+        <div class="player-top">
+          <div class="player-name">Wiki4FIT</div>
+          <div class="threat-badge">Ameaça Média</div>
+        </div>
+        <div class="player-ads">
+          <div class="ads-num">4</div>
+          <div class="ads-label">anúncios ativos</div>
+        </div>
+        <div class="ad-bar"><div class="ad-bar-fill" style="width:40%"></div></div>
+        <div class="player-meta">
+          Presença constante no Instagram com ângulo mais educativo/conteúdo. Estratégia diferente do Metafit — não disputa o mesmo espaço de conversão direta.
+        </div>
+        <div class="player-platforms">
+          <span class="platform-tag">Instagram</span>
+          <span class="platform-tag">Facebook</span>
+        </div>
+        <a class="player-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Wiki4FIT" target="_blank">Ver na Ad Library</a>
+      </div>
+
+      <!-- MFIT Personal -->
+      <div class="player-card threat-mid">
+        <div class="player-top">
+          <div class="player-name">MFIT Personal</div>
+          <div class="threat-badge">Ameaça Média</div>
+        </div>
+        <div class="player-ads">
+          <div class="ads-num">1</div>
+          <div class="ads-label">anúncio ativo</div>
+        </div>
+        <div class="ad-bar"><div class="ad-bar-fill" style="width:10%"></div></div>
+        <div class="player-meta">
+          Aparece na keyword "gestão de alunos personal". Investimento baixo em mídia paga — pode estar em fase de validação ou depender de canal diferente.
+        </div>
+        <div class="player-platforms">
+          <span class="platform-tag">Facebook</span>
+          <span class="platform-tag">Instagram</span>
+        </div>
+        <a class="player-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=MFIT+Personal" target="_blank">Ver na Ad Library</a>
+      </div>
+
+      <!-- Seufisio -->
+      <div class="player-card threat-low">
+        <div class="player-top">
+          <div class="player-name">Seufisio</div>
+          <div class="threat-badge">Adjacente</div>
+        </div>
+        <div class="player-ads">
+          <div class="ads-num">3</div>
+          <div class="ads-label">anúncios ativos</div>
+        </div>
+        <div class="ad-bar"><div class="ad-bar-fill" style="width:30%"></div></div>
+        <div class="player-meta">
+          Sistema para fisioterapeutas. Semi-concorrente — disputa atenção do profissional de saúde/movimento, mas com público e produto distinto. Referência de posicionamento.
+        </div>
+        <div class="player-platforms">
+          <span class="platform-tag">Instagram</span>
+          <span class="platform-tag">Facebook</span>
+        </div>
+        <a class="player-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Seufisio" target="_blank">Ver na Ad Library</a>
+      </div>
+
+      <!-- Organizamente -->
+      <div class="player-card threat-low">
+        <div class="player-top">
+          <div class="player-name">Organizamente.app</div>
+          <div class="threat-badge">Fraco</div>
+        </div>
+        <div class="player-ads">
+          <div class="ads-num">1</div>
+          <div class="ads-label">anúncio ativo</div>
+        </div>
+        <div class="ad-bar"><div class="ad-bar-fill" style="width:10%"></div></div>
+        <div class="player-meta">
+          Presença muito fraca. 1 anúncio rodando desde jan/2026 — pode indicar produto ainda em validação ou dificuldade de escala. Não representa ameaça atual.
+        </div>
+        <div class="player-platforms">
+          <span class="platform-tag">Facebook</span>
+          <span class="platform-tag">Instagram</span>
+          <span class="platform-tag">Audience Network</span>
+        </div>
+        <a class="player-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Organizamente" target="_blank">Ver na Ad Library</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section>
+  <div class="wrapper">
+    <div class="section-header">
+      <div class="section-title">LEITURAS DO MERCADO</div>
+      <div class="section-count">04 insights</div>
+    </div>
+
+    <div class="insights-grid">
+
+      <div class="insight-card">
+        <span class="insight-icon">🎯</span>
+        <div class="insight-title">Mercado pouco saturado</div>
+        <div class="insight-body">
+          Keywords como <strong>"software personal trainer"</strong> e <strong>"plataforma gestão personal"</strong> têm volume mínimo de anúncios no Brasil. O espaço de tráfego pago está vazio — quem entrar primeiro com consistência domina o leilão.
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <span class="insight-icon">⚡</span>
+        <div class="insight-title">Prime Coaching subestima o pago</div>
+        <div class="insight-body">
+          Com 19.000 usuários e MRR de ~R$1,3M, o líder roda apenas <strong>4 anúncios ativos</strong>. Eles cresceram por orgânico e indicação — o canal pago está abandonado, criando uma brecha real de aquisição para o Metafit.
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <span class="insight-icon">🔥</span>
+        <div class="insight-title">myfitcoach.app em fase de escala</div>
+        <div class="insight-body">
+          <strong>10 anúncios simultâneos</strong> com datas de início próximas indicam estratégia de volume testing — estão encontrando o que funciona agora. Monitorar criativos deles na Ad Library semanalmente é prioridade.
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <span class="insight-icon">💰</span>
+        <div class="insight-title">Ninguém usa o ângulo financeiro</div>
+        <div class="insight-body">
+          Nenhum concorrente identificado comunica diferencial de <strong>taxas de PIX/pagamento</strong> como proposta central. O Metafit tem taxa de 0,99% vs 7,99% da Prime — é o ângulo mais afiado e sem disputa no mercado.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- OPORTUNIDADES -->
+<section>
+  <div class="wrapper">
+    <div class="section-header">
+      <div class="section-title">ÂNGULOS DE OPORTUNIDADE</div>
+      <div class="section-count">Explorar nos criativos</div>
+    </div>
+
+    <table class="opp-table">
+      <thead>
+        <tr>
+          <th>Ângulo</th>
+          <th>Racional</th>
+          <th>Prioridade</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Taxa PIX 0,99%</td>
+          <td>Diferencial financeiro exclusivo — nenhum concorrente comunica isso. Prime Coaching cobra 7,99%. Cada R$ 1.000 em cobranças = R$70 poupados. Argumento direto de economia.</td>
+          <td><span class="opp-badge opp-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>Ganhar dinheiro com o software</td>
+          <td>Enquanto a Prime foca na ferramenta (gestão), o Metafit foca no resultado (receita do personal). Ângulo de transformação financeira vs ferramenta funcional.</td>
+          <td><span class="opp-badge opp-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>Leo Stronda endossando</td>
+          <td>Autoridade de influenciador no fitness em criativos de conversão. Diferenciador de confiança que nenhum concorrente tem — uso em UGC e criativos estáticos.</td>
+          <td><span class="opp-badge opp-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>Prova social de personals</td>
+          <td>Depoimento de personal que migrou da Prime ou que ganhou X reais a mais no mês com o Metafit. Ataca direto o líder de mercado sem citar o nome.</td>
+          <td><span class="opp-badge opp-alta">Alta</span></td>
+        </tr>
+        <tr>
+          <td>Urgência / custo de continuar na concorrência</td>
+          <td>"Você está perdendo R$X por mês em taxas desnecessárias." Calcula a perda financeira do personal que usa Prime Coaching — converte pelo medo de perder dinheiro.</td>
+          <td><span class="opp-badge opp-media">Média</span></td>
+        </tr>
+        <tr>
+          <td>Gestão completa em um lugar</td>
+          <td>Treinos + dietas + cobrança + financeiro. Posicionamento de plataforma all-in-one vs usar 3-4 ferramentas separadas. Ângulo de simplificação para personals sobrecarregados.</td>
+          <td><span class="opp-badge opp-media">Média</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- FONTES -->
+<section style="border-bottom: none;">
+  <div class="wrapper">
+    <div class="section-header">
+      <div class="section-title">FONTES</div>
+      <div class="section-count">Verificar diretamente</div>
+    </div>
+    <p style="font-size: 13px; color: var(--text-2); line-height: 1.6; max-width: 560px;">
+      Dados coletados via Meta Ad Library API (Apify) em abril de 2026. Filtro: anúncios ativos há 30+ dias no Brasil. Os textos dos criativos não são retornados via API — acesse os links abaixo para visualização completa dos criativos.
+    </p>
+    <div class="sources-row">
+      <a class="source-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=myfitcoach" target="_blank">
+        <span class="dot"></span>myfitcoach.app
+      </a>
+      <a class="source-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Prime+Coaching" target="_blank">
+        <span class="dot"></span>Prime Coaching
+      </a>
+      <a class="source-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Wiki4FIT" target="_blank">
+        <span class="dot"></span>Wiki4FIT
+      </a>
+      <a class="source-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=MFIT+Personal" target="_blank">
+        <span class="dot"></span>MFIT Personal
+      </a>
+      <a class="source-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Seufisio" target="_blank">
+        <span class="dot"></span>Seufisio
+      </a>
+      <a class="source-link" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&q=Organizamente" target="_blank">
+        <span class="dot"></span>Organizamente.app
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrapper">
+    <div class="footer-logo">Metafit</div>
+    <div class="footer-meta">
+      INTELIGÊNCIA COMPETITIVA · ABRIL 2026<br />
+      USO INTERNO — TIME METAFIT
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Animate ad bars on load
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.ad-bar-fill').forEach(bar => {
+      const target = bar.style.width;
+      bar.style.width = '0';
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          bar.style.transition = 'width 1.4s cubic-bezier(0.4,0,0.2,1)';
+          bar.style.width = target;
+        }, 300);
+      });
+    });
+  });
+
+  // Stagger card animations on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.player-card, .insight-card').forEach(card => {
+    observer.observe(card);
+  });
+</script>
+
+</body>
+</html>

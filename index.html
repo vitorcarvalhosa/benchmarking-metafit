@@ -86,6 +86,9 @@
     /* image creative */
     .ad-img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
 
+    /* video player */
+    .ad-video{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#000;cursor:pointer}
+
     /* video placeholder */
     .ad-video-placeholder{width:100%;aspect-ratio:4/5;background:var(--s2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;overflow:hidden}
     .ad-video-placeholder::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(232,48,74,.06) 0%,transparent 60%)}
@@ -203,16 +206,15 @@
     <div class="ads-grid">
 
       <div class="ad-card">
-        <div class="ad-video-placeholder">
-          <div class="vp-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-          <div class="vp-label">Anúncio em Vídeo</div>
-        </div>
+        <video class="ad-video" controls preload="none" poster="ads/prime_thumb_1_1.jpg">
+          <source src="ads/prime_video_1_1.mp4" type="video/mp4" />
+        </video>
         <div class="ad-footer">
           <div class="ad-footer-top">
             <div class="ad-page">Prime Coaching</div>
             <div class="ad-format">VIDEO</div>
           </div>
-          <div class="ad-body-text">💰 Você gasta R$ 100 num almoço na praia sem pensar duas vezes. Passa o cartão no estacionamento, no bar, no Uber... Mas trava por R$ 1,00 pra investir no SEU negócio? Isso é mentalidade de amador. E amador não escala. 📉 A Prime derrubou a barreira de entrada. Por R$ 1,00 você testa um ecossistema completo: ✅ IA que monta treino + dieta em 60 segundos ✅ Gestão financeira que cobra automaticamente.</div>
+          <div class="ad-body-text">💰 Você gasta R$ 100 num almoço na praia sem pensar duas vezes. Passa o cartão no estacionamento, no bar, no Uber... Mas trava por R$ 1,00 pra investir no SEU negócio? Isso é mentalidade de amador. E amador não escala. 📉 A Prime derrubou a barreira de entrada. Por R$ 1,00 você testa: ✅ IA que monta treino + dieta em 60 segundos ✅ Gestão financeira que cobra automaticamente.</div>
           <div class="ad-footer-meta">
             <div class="ad-cta">Learn More</div>
             <a class="ad-link" href="https://wp.primecoaching.com.br" target="_blank">wp.primecoaching.com.br</a>
@@ -221,18 +223,15 @@
       </div>
 
       <div class="ad-card">
-        <div class="ad-copy">
-          <div class="ad-copy-inner">
-            <div class="ad-copy-brand">Prime Coaching</div>
-            <div class="ad-copy-headline">🔓 Teste por R$ 1,00. Cancele quando quiser.</div>
-            <div class="ad-copy-body">💰 Você gasta R$ 100 num almoço na praia sem pensar duas vezes. Mas trava por R$ 1,00 pra investir no SEU negócio? A Prime derrubou a barreira de entrada. ✅ IA que monta treino + dieta em 60 segundos ✅ Gestão financeira que cobra automaticamente.</div>
-          </div>
-        </div>
+        <video class="ad-video" controls preload="none" poster="ads/prime_thumb_2_1.jpg">
+          <source src="ads/prime_video_2_1.mp4" type="video/mp4" />
+        </video>
         <div class="ad-footer">
           <div class="ad-footer-top">
-            <div class="ad-page">Prime Coaching · 3 variações idênticas</div>
+            <div class="ad-page">Prime Coaching · variação 2</div>
             <div class="ad-format">VIDEO</div>
           </div>
+          <div class="ad-body-text">💰 Você gasta R$ 100 num almoço na praia sem pensar duas vezes. Mas trava por R$ 1,00 pra investir no SEU negócio? A Prime derrubou a barreira de entrada. ✅ IA que monta treino + dieta em 60 segundos ✅ Gestão financeira que cobra automaticamente.</div>
           <div class="ad-footer-meta">
             <div class="ad-cta">Learn More</div>
             <a class="ad-link" href="https://wp.primecoaching.com.br" target="_blank">wp.primecoaching.com.br</a>
